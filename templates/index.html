@@ -1,0 +1,126 @@
+{% load static %}
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Weather Detector</title>
+  
+  <!-- Font Awesome Icons -->
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+  <!-- Google Fonts -->
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+  <!-- Custom CSS -->
+  <link rel="stylesheet" href="{% static 'assets/css/style.css' %}">
+</head>
+<body>
+
+  <div class="weather-wrapper">
+    <!-- Header -->
+    <header class="app-header">
+      <i class="fa-solid fa-cloud-sun"></i>
+      <h1>Weather Detector</h1>
+    </header>
+
+    <!-- Search Section -->
+    <form class="search-box" action="/" method="POST">
+        {% csrf_token %}
+      <div class="input-container">
+        <i class="fa-solid fa-magnifying-glass search-icon"></i>
+        <input type="text" name="city" placeholder="Search for a city..." required autocomplete="off">
+        <button type="submit">Search</button>
+      </div>
+    </form>
+
+    <!-- Main Card -->
+<div class="weather-card">
+  
+  <!-- Agar xatolik bo'lsa ko'rsatish -->
+  {% if data.error %}
+    <div class="alert alert-danger text-center mb-3">
+      {{ data.error }}
+    </div>
+  {% endif %}
+
+  <!-- Location Header -->
+  <div class="location-header">
+    <div class="city-info">
+      {% if data.city %}
+        <h2>{{ data.city }}</h2>
+      {% else %}
+        <h2>City Name</h2>
+      {% endif %}
+
+      {% if data.country_code %}
+        <span class="country-badge">{{ data.country_code }}</span>
+      {% else %}
+        <span class="country-badge">Country Code</span>
+      {% endif %}
+    </div>
+
+    <div class="coordinates">
+      <i class="fa-solid fa-location-dot"></i>
+      {% if data.coordinate %}
+        <span>{{ data.coordinate }}</span>
+      {% else %}
+        <span>X, Y</span>
+      {% endif %}
+    </div>
+  </div>
+
+  <!-- Weather Grid -->
+  <div class="weather-grid">
+    
+    <!-- Temperature Card -->
+    <div class="metric-card">
+      <div class="icon-box temp-icon">
+        <i class="fa-solid fa-temperature-half"></i>
+      </div>
+      <div class="metric-info">
+        <span class="label">Temperature</span>
+        {% if data.temp %}
+          <span class="value">{{ data.temp }}°C</span>
+        {% else %}
+          <span class="value">T°C</span>
+        {% endif %}
+      </div>
+    </div>
+
+    <!-- Humidity Card -->
+    <div class="metric-card">
+      <div class="icon-box humidity-icon">
+        <i class="fa-solid fa-droplet"></i>
+      </div>
+      <div class="metric-info">
+        <span class="label">Humidity</span>
+        {% if data.humidity %}
+          <span class="value">{{ data.humidity }}%</span>
+        {% else %}
+          <span class="value">H%</span>
+        {% endif %}
+      </div>
+    </div>
+
+    <!-- Pressure Card -->
+    <div class="metric-card">
+      <div class="icon-box pressure-icon">
+        <i class="fa-solid fa-gauge-high"></i>
+      </div>
+      <div class="metric-info">
+        <span class="label">Pressure</span>
+        {% if data.pressure %}
+          <span class="value">{{ data.pressure }} hPa</span>
+        {% else %}
+          <span class="value">P hPa</span>
+        {% endif %}
+      </div>
+    </div>
+
+  </div>
+
+</div>
+  </div>
+
+</body>
+</html>

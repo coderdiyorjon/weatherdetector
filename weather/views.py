@@ -1,47 +1,74 @@
+"""Views for the Weather Detector application."""
+
+from django.conf import settings
+from django.http import HttpRequest, HttpResponse, JsonResponse
 from django.shortcuts import render
-import json
-import urllib.request
-import urllib.parse
-import urllib.error
-import os
-from dotenv import load_dotenv
+from django.views.decorators.http import require_GET, require_http_methods
 
-load_dotenv()
+from .services import WeatherResult, WeatherServiceError, fetch_weather
 
-def index(request):
-    data = {}
-    
+SUGGESTED_CITIES = ('London', 'Tokyo', 'New York', 'Tashkent')
+
+DEFAULT_SCENE = {
+    'theme': 'ambient',
+    'intensity': 'light',
+    'time_of_day': 'night',
+    'wind_speed': 1.5,
+    'cloudiness': 20,
+}
+
+
+def _build_scene_context(weather: WeatherResult | None) -> dict[str, str | int | float]:
+    """Return animation theme metadata derived from the weather API response."""
+    if weather is None:
+        return dict(DEFAULT_SCENE)
+    return {
+        'theme': weather.weather_theme,
+        'intensity': weather.weather_intensity,
+        'time_of_day': weather.time_of_day,
+        'wind_speed': weather.wind_speed if weather.wind_speed is not None else 2.0,
+        'cloudiness': weather.cloudiness if weather.cloudiness is not None else 0,
+    }
+
+
+@require_http_methods(['GET', 'POST'])
+def index(request: HttpRequest) -> HttpResponse:
+    """Render the weather search page and look up weather for a submitted city.
+
+    Supports idempotent ``GET /?city=...`` (preferred, bookmarkable) as well as
+    ``POST /`` with a ``city`` field for backward compatibility.
+    """
+    weather: WeatherResult | None = None
+    error_message: str | None = None
+    status_code = 200
+    raw_city: str | None = None
+
     if request.method == 'POST':
-        city = request.POST.get('city', '').strip()
-        API_KEY = os.getenv('OPENWEATHER_API_KEY')
+        raw_city = request.POST.get('city', '')
+    elif 'city' in request.GET:
+        raw_city = request.GET.get('city', '')
 
-        if city and API_KEY:
-            try:
-                # Converting city name into safe version for url (example: "New York" -> "New%20York")
-                safe_city = urllib.parse.quote(city)
-                url = f'http://api.openweathermap.org/data/2.5/weather?q={safe_city}&appid={API_KEY}'
-                
-                res = urllib.request.urlopen(url).read()
-                json_data = json.loads(res)
+    query_city = raw_city.strip() if raw_city is not None else ''
 
-                # Converting from Kelvin to Celcius (K - 273.15)
-                temp_k = json_data['main']['temp']
-                temp_c = round(temp_k - 273.15, 1)
+    if raw_city is not None:
+        try:
+            weather = fetch_weather(raw_city)
+        except WeatherServiceError as exc:
+            error_message = exc.message
+            status_code = exc.status_code
 
-                data = {
-                    "country_code": str(json_data['sys']['country']),
-                    "coordinate": f"{json_data['coord']['lon']}, {json_data['coord']['lat']}",
-                    "temp": temp_c,
-                    "pressure": str(json_data['main']['pressure']),
-                    "humidity": str(json_data['main']['humidity']),
-                    "city": city.title(),
-                }
-            except urllib.error.HTTPError as e:
-                if e.code == 404:
-                    data = {'error': 'Make sure that the city name is written without mistakes.'}
-                else:
-                    data = {'error': 'An error occured.'}
-            except Exception:
-                data = {'error': 'Try again later.'}
+    context = {
+        'weather': weather,
+        'error': error_message,
+        'query': query_city,
+        'max_city_length': settings.WEATHER_MAX_CITY_LENGTH,
+        'suggested_cities': SUGGESTED_CITIES,
+        'scene': _build_scene_context(weather),
+    }
+    return render(request, 'index.html', context, status=status_code)
 
-    return render(request, 'index.html', {'data': data})
+
+@require_GET
+def health(request: HttpRequest) -> JsonResponse:
+    """Lightweight liveness endpoint for container orchestrators and uptime checks."""
+    return JsonResponse({'status': 'ok'})

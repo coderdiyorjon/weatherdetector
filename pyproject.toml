@@ -1,0 +1,49 @@
+[project]
+name = "weatherdetector"
+version = "1.0.0"
+description = "A lightweight Django web application for looking up current weather conditions by city."
+readme = "README.md"
+license = { text = "MIT" }
+requires-python = ">=3.12"
+dependencies = [
+    "Django==6.0.11",
+    "gunicorn==27.0.1",
+    "python-dotenv==1.2.4",
+    "whitenoise==6.12.0",
+]
+
+[project.optional-dependencies]
+dev = [
+    "ruff==0.17.8",
+]
+
+[tool.ruff]
+target-version = "py312"
+line-length = 100
+exclude = [
+    ".venv",
+    "staticfiles",
+    "weather/migrations",
+]
+
+[tool.ruff.lint]
+select = [
+    "E",
+    "W",
+    "F",
+    "I",
+    "B",
+    "UP",
+    "S",
+    "DJ",
+]
+ignore = [
+    "S101",  # assert allowed in tests
+]
+
+[tool.ruff.lint.per-file-ignores]
+"weather/tests.py" = ["S105", "S106"]
+
+[tool.ruff.format]
+quote-style = "single"
+indent-style = "space"

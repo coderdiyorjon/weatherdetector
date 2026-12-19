@@ -1,0 +1,880 @@
+/* Fixed 2D Cartoon Weather Background Stage */
+.weather-scene {
+  --sky-top: #0b1222;
+  --sky-mid: #131f35;
+  --sky-bottom: #1b2942;
+
+  --sun-core-top: #fef9c3;
+  --sun-core-bottom: #f59e0b;
+  --sun-ray-color: rgba(253, 224, 71, 0.72);
+  --celestial-glow: rgba(251, 191, 36, 0.42);
+  --sun-top: 12%;
+  --sun-right: 12%;
+  --sun-opacity: 0;
+  --sun-scale: 1;
+  --beam-opacity: 0;
+  --moon-opacity: 0;
+
+  --cloud-fill: #f8fafc;
+  --cloud-shade: #cbd5e1;
+  --cloud-highlight: #ffffff;
+  --cloud-far-opacity: 0;
+  --cloud-mid-opacity: 0;
+  --cloud-near-opacity: 0;
+  --cloud-duration-far: 118s;
+  --cloud-duration-mid: 78s;
+  --cloud-duration-near: 54s;
+
+  --fog-opacity: 0;
+  --fog-tint: 203, 213, 225;
+
+  --hill-far: rgba(15, 23, 42, 0.34);
+  --hill-near: rgba(10, 17, 32, 0.52);
+  --hills-opacity: 0.75;
+  --snow-ground-opacity: 0;
+  --puddles-opacity: 0;
+
+  --lightning-color: 224, 242, 254;
+  --lightning-opacity: 0;
+
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  overflow: hidden;
+  pointer-events: none;
+  background-color: var(--sky-top);
+}
+
+.scene-svg-defs {
+  position: absolute;
+  width: 0;
+  height: 0;
+  overflow: hidden;
+}
+
+.sky-backdrop,
+.sky-transition,
+.celestial-stage,
+.cloud-stage,
+.fog-stage,
+.ground-stage,
+.lightning-flash,
+.weather-canvas,
+.atmosphere-scrim {
+  position: absolute;
+  inset: 0;
+}
+
+.sky-backdrop {
+  background: linear-gradient(
+    180deg,
+    var(--sky-top) 0%,
+    var(--sky-mid) 54%,
+    var(--sky-bottom) 100%
+  );
+  transition: background 1.1s ease;
+}
+
+.sky-transition {
+  opacity: 0;
+  transition: opacity 1.1s ease;
+}
+
+.sky-transition.is-fading {
+  opacity: 1;
+}
+
+/* ============================================================
+   7 Cartoon Weather Scenarios × Time-of-Day Palettes
+   ============================================================ */
+
+/* Ambient (initial landing / error state) */
+.weather-scene[data-weather-theme='ambient'] {
+  --sky-top: #0b1326;
+  --sky-mid: #14223d;
+  --sky-bottom: #1e3152;
+  --cloud-fill: #64748b;
+  --cloud-shade: #475569;
+  --cloud-highlight: #94a3b8;
+  --cloud-far-opacity: 0.28;
+  --cloud-mid-opacity: 0.22;
+  --hill-far: rgba(15, 23, 42, 0.45);
+  --hill-near: rgba(9, 14, 28, 0.65);
+}
+
+/* 1. Sunny / Clear Sky */
+.weather-scene[data-weather-theme='clear'] {
+  --sky-top: #155e99;
+  --sky-mid: #2884c7;
+  --sky-bottom: #58b4e6;
+  --sun-opacity: 1;
+  --beam-opacity: 0.26;
+  --cloud-fill: #ffffff;
+  --cloud-shade: #dbeafe;
+  --cloud-highlight: #ffffff;
+  --cloud-far-opacity: 0.56;
+  --cloud-mid-opacity: 0;
+  --cloud-near-opacity: 0;
+  --hill-far: rgba(16, 78, 112, 0.34);
+  --hill-near: rgba(13, 62, 92, 0.46);
+}
+
+.weather-scene[data-weather-theme='clear'] .cloud-track--mid-2 {
+  opacity: 0.62;
+}
+
+.weather-scene[data-weather-theme='clear'][data-time-of-day='sunrise'] {
+  --sky-top: #1c2c5b;
+  --sky-mid: #81476e;
+  --sky-bottom: #e08149;
+  --sun-top: 52%;
+  --sun-right: 11%;
+  --sun-scale: 1.08;
+  --sun-core-top: #fef08a;
+  --sun-core-bottom: #ea580c;
+  --sun-ray-color: rgba(253, 186, 116, 0.78);
+  --celestial-glow: rgba(251, 146, 60, 0.5);
+  --cloud-fill: #ffedd5;
+  --cloud-shade: #fdba74;
+  --hill-far: rgba(67, 36, 58, 0.45);
+  --hill-near: rgba(42, 24, 44, 0.62);
+}
+
+.weather-scene[data-weather-theme='clear'][data-time-of-day='morning'] {
+  --sky-top: #17629e;
+  --sky-mid: #2e8fd1;
+  --sky-bottom: #6bc4f0;
+  --sun-top: 15%;
+  --sun-right: 13%;
+  --beam-opacity: 0.28;
+}
+
+.weather-scene[data-weather-theme='clear'][data-time-of-day='sunset'] {
+  --sky-top: #1b1d47;
+  --sky-mid: #7a3466;
+  --sky-bottom: #d96244;
+  --sun-top: 55%;
+  --sun-right: 13%;
+  --sun-scale: 1.1;
+  --sun-core-top: #fed7aa;
+  --sun-core-bottom: #e11d48;
+  --sun-ray-color: rgba(251, 146, 60, 0.72);
+  --celestial-glow: rgba(244, 114, 182, 0.48);
+  --cloud-fill: #ffe4e6;
+  --cloud-shade: #fda4af;
+  --hill-far: rgba(54, 24, 58, 0.48);
+  --hill-near: rgba(31, 16, 40, 0.66);
+}
+
+.weather-scene[data-weather-theme='clear'][data-time-of-day='night'] {
+  --sky-top: #050a1a;
+  --sky-mid: #0d1936;
+  --sky-bottom: #182a54;
+  --sun-opacity: 0;
+  --beam-opacity: 0;
+  --moon-opacity: 1;
+  --cloud-fill: #334155;
+  --cloud-shade: #1e293b;
+  --cloud-highlight: #475569;
+  --cloud-far-opacity: 0.35;
+  --cloud-mid-opacity: 0.32;
+  --hill-far: rgba(10, 18, 38, 0.55);
+  --hill-near: rgba(6, 11, 24, 0.76);
+}
+
+/* Partly Cloudy (supports OWM 801-802 cleanly) */
+.weather-scene[data-weather-theme='partly-cloudy'] {
+  --sky-top: #18568c;
+  --sky-mid: #2c78b3;
+  --sky-bottom: #5aa3d4;
+  --sun-opacity: 0.92;
+  --beam-opacity: 0.28;
+  --cloud-fill: #f8fafc;
+  --cloud-shade: #cbd5e1;
+  --cloud-highlight: #ffffff;
+  --cloud-far-opacity: 0.85;
+  --cloud-mid-opacity: 0.92;
+  --cloud-near-opacity: 0.48;
+  --hill-far: rgba(20, 66, 102, 0.38);
+  --hill-near: rgba(14, 49, 80, 0.54);
+}
+
+.weather-scene[data-weather-theme='partly-cloudy'][data-time-of-day='sunrise'] {
+  --sky-top: #1c2952;
+  --sky-mid: #6e4265;
+  --sky-bottom: #c2724d;
+  --sun-top: 50%;
+  --sun-right: 12%;
+  --cloud-fill: #fef3c7;
+  --cloud-shade: #f5b994;
+}
+
+.weather-scene[data-weather-theme='partly-cloudy'][data-time-of-day='sunset'] {
+  --sky-top: #1a1c40;
+  --sky-mid: #63325b;
+  --sky-bottom: #b35547;
+  --sun-top: 54%;
+  --sun-right: 13%;
+  --cloud-fill: #fce7f3;
+  --cloud-shade: #e89cb0;
+}
+
+.weather-scene[data-weather-theme='partly-cloudy'][data-time-of-day='night'] {
+  --sky-top: #070e20;
+  --sky-mid: #111f3f;
+  --sky-bottom: #1d325c;
+  --sun-opacity: 0;
+  --beam-opacity: 0;
+  --moon-opacity: 0.9;
+  --cloud-fill: #475569;
+  --cloud-shade: #273449;
+  --cloud-highlight: #64748b;
+  --cloud-far-opacity: 0.65;
+  --cloud-mid-opacity: 0.72;
+  --cloud-near-opacity: 0.42;
+}
+
+/* 3. Cloudy / Overcast */
+.weather-scene[data-weather-theme='cloudy'] {
+  --sky-top: #263b52;
+  --sky-mid: #405b76;
+  --sky-bottom: #63809b;
+  --cloud-fill: #dbe5f0;
+  --cloud-shade: #98abc0;
+  --cloud-highlight: #eef4fa;
+  --cloud-far-opacity: 0.85;
+  --cloud-mid-opacity: 0.95;
+  --cloud-near-opacity: 0.88;
+  --hill-far: rgba(31, 47, 66, 0.48);
+  --hill-near: rgba(21, 34, 49, 0.66);
+}
+
+.weather-scene[data-weather-theme='cloudy'][data-time-of-day='sunrise'],
+.weather-scene[data-weather-theme='cloudy'][data-time-of-day='sunset'] {
+  --sky-top: #252b44;
+  --sky-mid: #4d465e;
+  --sky-bottom: #7b606e;
+  --cloud-fill: #e7dce6;
+  --cloud-shade: #a694a8;
+}
+
+.weather-scene[data-weather-theme='cloudy'][data-time-of-day='night'] {
+  --sky-top: #09101e;
+  --sky-mid: #141f34;
+  --sky-bottom: #20304b;
+  --cloud-fill: #475569;
+  --cloud-shade: #263348;
+  --cloud-highlight: #64748b;
+}
+
+/* 2. Rainy */
+.weather-scene[data-weather-theme='rain'] {
+  --sky-top: #102033;
+  --sky-mid: #1d354f;
+  --sky-bottom: #2f4d6d;
+  --cloud-fill: #64748b;
+  --cloud-shade: #334155;
+  --cloud-highlight: #7f91a8;
+  --cloud-far-opacity: 0.85;
+  --cloud-mid-opacity: 0.95;
+  --cloud-near-opacity: 0.92;
+  --fog-opacity: 0.25;
+  --fog-tint: 148, 163, 184;
+  --hill-far: rgba(17, 30, 48, 0.6);
+  --hill-near: rgba(11, 21, 35, 0.85);
+  --puddles-opacity: 1;
+}
+
+.weather-scene[data-weather-theme='rain'][data-time-of-day='night'] {
+  --sky-top: #070e1b;
+  --sky-mid: #101d32;
+  --sky-bottom: #1b2d47;
+  --cloud-fill: #3d4c63;
+  --cloud-shade: #1f2a3d;
+  --cloud-highlight: #526480;
+}
+
+/* 5. Thunderstorm */
+.weather-scene[data-weather-theme='thunderstorm'] {
+  --sky-top: #0b1120;
+  --sky-mid: #162138;
+  --sky-bottom: #233252;
+  --cloud-fill: #3e4c63;
+  --cloud-shade: #1b2436;
+  --cloud-highlight: #536582;
+  --cloud-far-opacity: 0.9;
+  --cloud-mid-opacity: 0.98;
+  --cloud-near-opacity: 0.96;
+  --fog-opacity: 0.3;
+  --fog-tint: 100, 116, 139;
+  --hill-far: rgba(11, 17, 32, 0.7);
+  --hill-near: rgba(7, 11, 22, 0.9);
+  --puddles-opacity: 1;
+}
+
+/* 4. Snowy */
+.weather-scene[data-weather-theme='snow'] {
+  --sky-top: #26486b;
+  --sky-mid: #4a78a3;
+  --sky-bottom: #8cb7db;
+  --cloud-fill: #f8fafc;
+  --cloud-shade: #cbd5e1;
+  --cloud-highlight: #ffffff;
+  --cloud-far-opacity: 0.82;
+  --cloud-mid-opacity: 0.9;
+  --cloud-near-opacity: 0.72;
+  --fog-opacity: 0.24;
+  --fog-tint: 224, 242, 254;
+  --hills-opacity: 0;
+  --snow-ground-opacity: 1;
+}
+
+.weather-scene[data-weather-theme='snow'][data-time-of-day='sunrise'],
+.weather-scene[data-weather-theme='snow'][data-time-of-day='sunset'] {
+  --sky-top: #263656;
+  --sky-mid: #4f5f82;
+  --sky-bottom: #8c8fa8;
+}
+
+.weather-scene[data-weather-theme='snow'][data-time-of-day='night'] {
+  --sky-top: #0b1628;
+  --sky-mid: #162842;
+  --sky-bottom: #284266;
+  --cloud-fill: #94a3b8;
+  --cloud-shade: #475569;
+  --cloud-highlight: #cbd5e1;
+}
+
+/* 6. Foggy / Misty */
+.weather-scene[data-weather-theme='fog'] {
+  --sky-top: #243547;
+  --sky-mid: #42566a;
+  --sky-bottom: #677b8e;
+  --cloud-fill: #cbd5e1;
+  --cloud-shade: #94a3b8;
+  --cloud-highlight: #e2e8f0;
+  --cloud-far-opacity: 0.52;
+  --cloud-mid-opacity: 0.48;
+  --fog-opacity: 1;
+  --fog-tint: 214, 224, 236;
+  --hill-far: rgba(45, 62, 80, 0.38);
+  --hill-near: rgba(34, 48, 64, 0.45);
+}
+
+.weather-scene[data-weather-theme='fog'][data-time-of-day='night'] {
+  --sky-top: #0c131f;
+  --sky-mid: #182334;
+  --sky-bottom: #27364b;
+  --fog-opacity: 0.88;
+  --fog-tint: 148, 163, 184;
+}
+
+/* 7. Windy */
+.weather-scene[data-weather-theme='windy'] {
+  --sky-top: #134a78;
+  --sky-mid: #246c9e;
+  --sky-bottom: #4b94c2;
+  --sun-opacity: 0.45;
+  --beam-opacity: 0.14;
+  --cloud-fill: #f1f5f9;
+  --cloud-shade: #cbd5e1;
+  --cloud-highlight: #ffffff;
+  --cloud-far-opacity: 0.78;
+  --cloud-mid-opacity: 0.88;
+  --cloud-near-opacity: 0.65;
+  --cloud-duration-far: 52s;
+  --cloud-duration-mid: 34s;
+  --cloud-duration-near: 23s;
+  --hill-far: rgba(18, 62, 92, 0.42);
+  --hill-near: rgba(12, 46, 70, 0.58);
+}
+
+.weather-scene[data-weather-theme='windy'][data-time-of-day='sunrise'],
+.weather-scene[data-weather-theme='windy'][data-time-of-day='sunset'] {
+  --sky-top: #1d274d;
+  --sky-mid: #613c60;
+  --sky-bottom: #ad614a;
+}
+
+.weather-scene[data-weather-theme='windy'][data-time-of-day='night'] {
+  --sky-top: #070e1f;
+  --sky-mid: #111e3c;
+  --sky-bottom: #1d325c;
+  --sun-opacity: 0;
+  --beam-opacity: 0;
+  --moon-opacity: 0.72;
+  --cloud-fill: #475569;
+  --cloud-shade: #273449;
+}
+
+/* Sleet / Freezing Rain (supports OWM 511 / 611-616) */
+.weather-scene[data-weather-theme='sleet'] {
+  --sky-top: #14273e;
+  --sky-mid: #284463;
+  --sky-bottom: #426587;
+  --cloud-fill: #94a3b8;
+  --cloud-shade: #475569;
+  --cloud-highlight: #cbd5e1;
+  --cloud-far-opacity: 0.85;
+  --cloud-mid-opacity: 0.94;
+  --cloud-near-opacity: 0.86;
+  --fog-opacity: 0.28;
+  --hills-opacity: 0;
+  --snow-ground-opacity: 0.65;
+  --puddles-opacity: 0.65;
+}
+
+/* ============================================================
+   Cartoon Sun, Rays, Sunbeams & Moon
+   ============================================================ */
+.sun-system {
+  position: absolute;
+  top: var(--sun-top);
+  right: var(--sun-right);
+  width: clamp(140px, 18vw, 220px);
+  height: clamp(140px, 18vw, 220px);
+  transform: translate(12%, -12%) scale(var(--sun-scale));
+  opacity: var(--sun-opacity);
+  transition: opacity 0.9s ease, top 1s ease, right 1s ease;
+}
+
+.sun-glow {
+  position: absolute;
+  inset: -42%;
+  border-radius: 50%;
+  background: radial-gradient(
+    circle,
+    var(--celestial-glow) 0%,
+    rgba(253, 224, 71, 0.16) 44%,
+    transparent 74%
+  );
+  animation: sunBreathe 9s ease-in-out infinite;
+}
+
+.sun-rays-svg {
+  position: absolute;
+  inset: -14%;
+  width: 128%;
+  height: 128%;
+  animation: sunRaysRotate 48s linear infinite;
+}
+
+.sun-core {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 56%;
+  height: 56%;
+  transform: translate(-50%, -50%);
+  border-radius: 50%;
+  background: radial-gradient(
+    circle at 36% 32%,
+    var(--sun-core-top) 0%,
+    var(--sun-core-bottom) 100%
+  );
+  box-shadow:
+    inset -6px -8px 14px rgba(217, 119, 6, 0.35),
+    0 0 42px var(--celestial-glow);
+}
+
+.sunbeams {
+  position: absolute;
+  inset: -20%;
+  opacity: var(--beam-opacity);
+  background: linear-gradient(
+    126deg,
+    transparent 16%,
+    rgba(254, 249, 195, 0.22) 23%,
+    transparent 33%,
+    rgba(254, 249, 195, 0.16) 47%,
+    transparent 59%,
+    rgba(254, 249, 195, 0.12) 72%,
+    transparent 82%
+  );
+  filter: blur(16px);
+  transform-origin: 85% 15%;
+  animation: sunbeamsDrift 13s ease-in-out infinite alternate;
+  transition: opacity 0.9s ease;
+}
+
+.moon-system {
+  position: absolute;
+  top: 11%;
+  right: 13%;
+  width: clamp(92px, 12vw, 136px);
+  height: clamp(92px, 12vw, 136px);
+  opacity: var(--moon-opacity);
+  transition: opacity 0.9s ease;
+}
+
+.moon-glow {
+  position: absolute;
+  inset: -45%;
+  border-radius: 50%;
+  background: radial-gradient(
+    circle,
+    rgba(226, 232, 240, 0.26) 0%,
+    rgba(148, 163, 184, 0.08) 46%,
+    transparent 74%
+  );
+  animation: sunBreathe 12s ease-in-out infinite;
+}
+
+.moon-svg {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  filter: drop-shadow(0 0 22px rgba(226, 232, 240, 0.28));
+}
+
+/* ============================================================
+   2D SVG Cartoon Clouds (3 Parallax Depth Layers)
+   ============================================================ */
+.cloud-track {
+  position: absolute;
+  left: 0;
+  will-change: transform;
+  transition: opacity 0.9s ease;
+}
+
+.cartoon-cloud {
+  width: 100%;
+  height: auto;
+  display: block;
+  filter: drop-shadow(0 12px 18px rgba(15, 23, 42, 0.14));
+  animation: cloudBob 7s ease-in-out infinite alternate;
+}
+
+.cloud-track--far-1 {
+  --cloud-static-x: 4vw;
+  top: 5%;
+  width: clamp(135px, 18vw, 250px);
+  opacity: var(--cloud-far-opacity);
+  animation: cloudTraverse var(--cloud-duration-far) linear infinite;
+  animation-delay: -18s;
+}
+
+.cloud-track--far-2 {
+  --cloud-static-x: 56vw;
+  top: 11%;
+  width: clamp(160px, 22vw, 310px);
+  opacity: var(--cloud-far-opacity);
+  animation: cloudTraverse var(--cloud-duration-far) linear infinite;
+  animation-delay: -74s;
+}
+
+.cloud-track--mid-1 {
+  --cloud-static-x: 16vw;
+  top: 9%;
+  width: clamp(185px, 25vw, 360px);
+  opacity: var(--cloud-mid-opacity);
+  animation: cloudTraverse var(--cloud-duration-mid) linear infinite;
+  animation-delay: -12s;
+}
+
+.cloud-track--mid-2 {
+  --cloud-static-x: 74vw;
+  top: 19%;
+  width: clamp(155px, 21vw, 300px);
+  opacity: var(--cloud-mid-opacity);
+  animation: cloudTraverse var(--cloud-duration-mid) linear infinite;
+  animation-delay: -39s;
+}
+
+.cloud-track--mid-3 {
+  --cloud-static-x: 40vw;
+  top: 14%;
+  width: clamp(195px, 26vw, 370px);
+  opacity: var(--cloud-mid-opacity);
+  animation: cloudTraverse var(--cloud-duration-mid) linear infinite;
+  animation-delay: -61s;
+}
+
+.cloud-track--near-1 {
+  --cloud-static-x: -4vw;
+  top: 4%;
+  width: clamp(210px, 30vw, 430px);
+  opacity: var(--cloud-near-opacity);
+  animation: cloudTraverse var(--cloud-duration-near) linear infinite;
+  animation-delay: -26s;
+}
+
+.cloud-track--near-2 {
+  --cloud-static-x: 56vw;
+  top: 21%;
+  width: clamp(190px, 27vw, 380px);
+  opacity: var(--cloud-near-opacity);
+  animation: cloudTraverse var(--cloud-duration-near) linear infinite;
+  animation-delay: -49s;
+}
+
+/* ============================================================
+   Fog & Mist Layers
+   ============================================================ */
+.fog-stage {
+  opacity: var(--fog-opacity);
+  transition: opacity 0.9s ease;
+}
+
+.fog-layer {
+  position: absolute;
+  left: 0;
+  width: 200%;
+  will-change: transform;
+  filter: blur(34px);
+}
+
+.fog-layer--back {
+  top: 24%;
+  height: 44%;
+  background-image:
+    radial-gradient(ellipse 22% 46% at 14% 50%, rgba(var(--fog-tint), 0.22) 0%, transparent 72%),
+    radial-gradient(ellipse 24% 50% at 38% 45%, rgba(var(--fog-tint), 0.18) 0%, transparent 72%),
+    radial-gradient(ellipse 22% 46% at 64% 50%, rgba(var(--fog-tint), 0.22) 0%, transparent 72%),
+    radial-gradient(ellipse 24% 50% at 88% 45%, rgba(var(--fog-tint), 0.18) 0%, transparent 72%);
+  animation: mistLoop 60s linear infinite;
+}
+
+.fog-layer--mid {
+  top: 46%;
+  height: 46%;
+  background-image:
+    radial-gradient(ellipse 25% 50% at 10% 52%, rgba(var(--fog-tint), 0.26) 0%, transparent 74%),
+    radial-gradient(ellipse 22% 46% at 35% 58%, rgba(var(--fog-tint), 0.22) 0%, transparent 74%),
+    radial-gradient(ellipse 25% 50% at 60% 52%, rgba(var(--fog-tint), 0.26) 0%, transparent 74%),
+    radial-gradient(ellipse 22% 46% at 85% 58%, rgba(var(--fog-tint), 0.22) 0%, transparent 74%);
+  animation: mistLoopReverse 46s linear infinite;
+}
+
+.fog-layer--front {
+  bottom: -6%;
+  height: 48%;
+  background: linear-gradient(
+    0deg,
+    rgba(var(--fog-tint), 0.28) 0%,
+    rgba(var(--fog-tint), 0.1) 55%,
+    transparent 100%
+  );
+  animation: fogPulse 12s ease-in-out infinite alternate;
+}
+
+/* ============================================================
+   2D Cartoon Ground: Hills, Accumulated Snowbanks & Puddles
+   ============================================================ */
+.ground-stage {
+  pointer-events: none;
+}
+
+.ground-hills {
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  width: 100%;
+  height: clamp(82px, 14vh, 150px);
+  opacity: var(--hills-opacity);
+  transition: opacity 0.9s ease;
+}
+
+.ground-snow {
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  width: 100%;
+  height: clamp(76px, 13vh, 140px);
+  opacity: var(--snow-ground-opacity);
+  transition: opacity 0.9s ease;
+  filter: drop-shadow(0 -6px 18px rgba(224, 242, 254, 0.2));
+}
+
+.ground-puddles {
+  position: absolute;
+  inset: auto 0 0 0;
+  height: 70px;
+  opacity: var(--puddles-opacity);
+  transition: opacity 0.9s ease;
+}
+
+.puddle {
+  position: absolute;
+  bottom: 10px;
+  border-radius: 50%;
+  background: radial-gradient(
+    ellipse at 50% 45%,
+    rgba(125, 211, 252, 0.22) 0%,
+    rgba(56, 189, 248, 0.12) 60%,
+    rgba(15, 23, 42, 0.24) 100%
+  );
+  border: 1px solid rgba(186, 230, 253, 0.22);
+}
+
+.puddle--1 {
+  left: 11%;
+  width: clamp(90px, 14vw, 170px);
+  height: 18px;
+}
+
+.puddle--2 {
+  left: 46%;
+  bottom: 16px;
+  width: clamp(110px, 17vw, 210px);
+  height: 20px;
+  transform: translateX(-50%);
+}
+
+.puddle--3 {
+  right: 10%;
+  bottom: 12px;
+  width: clamp(85px, 13vw, 155px);
+  height: 17px;
+}
+
+/* ============================================================
+   Lightning Flash, Canvas & Readability Scrim
+   ============================================================ */
+.lightning-flash {
+  background: radial-gradient(
+    ellipse 95% 80% at 48% 18%,
+    rgba(var(--lightning-color), 0.95) 0%,
+    rgba(var(--lightning-color), 0.42) 60%,
+    rgba(var(--lightning-color), 0.18) 100%
+  );
+  opacity: var(--lightning-opacity);
+  transition: opacity 75ms ease-out;
+}
+
+.weather-canvas {
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+
+.atmosphere-scrim {
+  background:
+    linear-gradient(
+      180deg,
+      rgba(8, 15, 30, 0.44) 0%,
+      rgba(8, 15, 30, 0.14) 24%,
+      rgba(8, 15, 30, 0.05) 74%,
+      rgba(8, 15, 30, 0.34) 100%
+    );
+}
+
+/* ============================================================
+   Keyframe Animations
+   ============================================================ */
+@keyframes sunBreathe {
+  0%,
+  100% {
+    transform: scale(0.95);
+    opacity: 0.85;
+  }
+  50% {
+    transform: scale(1.06);
+    opacity: 1;
+  }
+}
+
+@keyframes sunRaysRotate {
+  from {
+    transform: rotate(0deg);
+  }
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@keyframes sunbeamsDrift {
+  0% {
+    transform: rotate(-4deg) translate3d(-1.5%, 0, 0);
+  }
+  100% {
+    transform: rotate(3deg) translate3d(1.5%, 1%, 0);
+  }
+}
+
+@keyframes cloudTraverse {
+  from {
+    transform: translate3d(-34vw, 0, 0);
+  }
+  to {
+    transform: translate3d(112vw, 0, 0);
+  }
+}
+
+@keyframes cloudBob {
+  0% {
+    transform: translate3d(0, -4px, 0);
+  }
+  100% {
+    transform: translate3d(0, 5px, 0);
+  }
+}
+
+@keyframes mistLoop {
+  0% {
+    transform: translate3d(0, 0, 0);
+  }
+  100% {
+    transform: translate3d(-50%, 0, 0);
+  }
+}
+
+@keyframes mistLoopReverse {
+  0% {
+    transform: translate3d(-50%, 0, 0);
+  }
+  100% {
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+@keyframes fogPulse {
+  0% {
+    opacity: 0.72;
+  }
+  100% {
+    opacity: 1;
+  }
+}
+
+@media (max-width: 640px) {
+  .sun-system {
+    top: 3%;
+    right: 4%;
+    width: clamp(96px, 24vw, 132px);
+    height: clamp(96px, 24vw, 132px);
+  }
+
+  .moon-system {
+    top: 4%;
+    right: 6%;
+    width: clamp(72px, 18vw, 96px);
+    height: clamp(72px, 18vw, 96px);
+  }
+}
+
+.weather-scene[data-paused='true'] * {
+  animation-play-state: paused !important;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .weather-scene *,
+  .sky-backdrop,
+  .sky-transition,
+  .sun-system,
+  .sunbeams,
+  .moon-system,
+  .cloud-track,
+  .fog-stage {
+    animation: none !important;
+    transition-duration: 0.01ms !important;
+  }
+
+  .cloud-track {
+    transform: translate3d(var(--cloud-static-x, 12vw), 0, 0) !important;
+  }
+
+  .lightning-flash {
+    display: none;
+  }
+}
